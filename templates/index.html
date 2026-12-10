@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Missing Person Identification System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f5f9;
+            color: #1e293b;
+            padding: 30px 16px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #64748b;
+        }
+
+        .status {
+            background: white;
+            padding: 14px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            font-size: 19px;
+            margin-bottom: 15px;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px dashed #94a3b8;
+            border-radius: 8px;
+            background: #f8fafc;
+        }
+
+        .preview {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .preview img,
+        .preview video {
+            max-width: 100%;
+            max-height: 240px;
+            border-radius: 8px;
+            object-fit: contain;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            background: #1d4ed8;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        #message {
+            margin: 18px 0;
+            padding: 14px;
+            border-radius: 8px;
+            display: none;
+            background: #e0f2fe;
+            color: #075985;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .summary div {
+            background: white;
+            border: 1px solid #e2e8f0;
+            padding: 18px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .summary strong {
+            display: block;
+            font-size: 23px;
+            margin-bottom: 6px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 18px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        .result-card img {
+            width: 100%;
+            height: 190px;
+            object-fit: contain;
+            background: #111827;
+        }
+
+        .result-info {
+            padding: 15px;
+        }
+
+        .result-info p {
+            margin: 7px 0;
+            font-size: 14px;
+        }
+
+        .score {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        #resultsSection {
+            display: none;
+        }
+
+        .empty {
+            color: #64748b;
+            text-align: center;
+            padding: 25px;
+        }
+
+        @media(max-width: 700px) {
+            .upload-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .summary {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <header>
+        <h1>Missing Person Identification System</h1>
+        <p>AI-powered face detection and CCTV face matching</p>
+    </header>
+<form id="searchForm">
+
+        <div class="upload-grid">
+
+            <div class="card">
+                <h2>1. Query Image</h2>
+                <p>Select the missing person's reference photograph.</p>
+                <br>
+
+                <input
+                    type="file"
+                    id="queryImage"
+                    name="query_image"
+                    accept="image/*"
+                    required
+                >
+
+                <div class="preview" id="imagePreview"></div>
+            </div>
+
+            <div class="card">
+                <h2>2. CCTV Video</h2>
+                <p>Select the CCTV video to search.</p>
+                <br>
+
+                <input
+                    type="file"
+                    id="video"
+                    name="video"
+                    accept="video/*"
+                    required
+                >
+
+                <div class="preview" id="videoPreview"></div>
+            </div>
+
+        </div>
+
+        <div class="card">
+            <h2>Search Settings</h2>
+
+            <label for="topK">Number of best frames to display</label>
+            <br><br>
+
+            <select id="topK" name="top_k">
+                <option value="5">Top 5</option>
+                <option value="10" selected>Top 10</option>
+                <option value="20">Top 20</option>
+                <option value="50">Top 50</option>
+            </select>
+            <br><br>
+
+            <button type="submit" id="searchButton">
+                Start Face Matching
+            </button>
+        </div>
+
+    </form>
+
+    <div id="message"></div>
+
+    <section id="resultsSection">
+
+        <div class="card">
+            <h2>Search Summary</h2>
+            <div class="summary">
+                <div>
+                    <strong id="facesCompared">0</strong>
+                    Faces Compared
+                </div>
+
+                <div>
+                    <strong id="processingTime">0 s</strong>
+                    Processing Time
+                </div>
+
+                <div>
+                    <strong id="resultCount">0</strong>
+                    Best Frames
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Best Matching CCTV Frames</h2>
+            <p class="empty" id="noResults" style="display:none;">
+                No faces were detected in the sampled video frames.
+            </p>
+
+            <div class="results-grid" id="resultsGrid"></div>
+        </div>
+
+    </section>
+
+</div>
+
+<script>
+    const queryInput = document.getElementById("queryImage");
+    const videoInput = document.getElementById("video");
+    const form = document.getElementById("searchForm");
+    const button = document.getElementById("searchButton");
+    const message = document.getElementById("message");
+
+    queryInput.addEventListener("change", function () {
+        const file = this.files[0];
+
+        if (file) {
+            const url = URL.createObjectURL(file);
+
+            document.getElementById("imagePreview").innerHTML =
+                `<img src="${url}" alt="Query image preview">`;
+        }
+    });
+
+    videoInput.addEventListener("change", function () {
+        const file = this.files[0];
+
+        if (file) {
+            const url = URL.createObjectURL(file);
+
+            document.getElementById("videoPreview").innerHTML =
+                `<video src="${url}" controls></video>`;
+        }
+    });
+
+    function showMessage(text, isError = false) {
+        message.style.display = "block";
+        message.style.background = isError ? "#fee2e2" : "#e0f2fe";
+        message.style.color = isError ? "#991b1b" : "#075985";
+        message.textContent = text;
+    }
+
+    function formatTimestamp(seconds) {
+        const minutes = Math.floor(seconds / 60);
+        const remaining = (seconds % 60).toFixed(2);
+
+        return `${minutes}:${remaining.padStart(5, "0")}`;
+    }
+
+    form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        if (!queryInput.files.length || !videoInput.files.length) {
+            showMessage("Please upload both query image and CCTV video.", true);
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("query_image", queryInput.files[0]);
+        formData.append("video", videoInput.files[0]);
+        formData.append("top_k", document.getElementById("topK").value);
+
+        button.disabled = true;
+        button.textContent = "Processing CCTV Video...";
+        document.getElementById("resultsSection").style.display = "none";
+
+        showMessage(
+            "Processing video: sampling one frame per second, detecting faces and comparing embeddings. Please wait."
+        );
+
+        try {
+            const response = await fetch("/api/search", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Face matching failed.");
+            }
+
+            document.getElementById("facesCompared").textContent =
+                data.faces_compared;
+
+            document.getElementById("processingTime").textContent =
+                data.processing_time + " s";
+
+            document.getElementById("resultCount").textContent =
+                data.results.length;
+
+            const grid = document.getElementById("resultsGrid");
+            grid.innerHTML = "";
+
+            document.getElementById("noResults").style.display =
+                data.results.length ? "none" : "block";
+
+            data.results.forEach((result, index) => {
+                const card = document.createElement("div");
+                card.className = "result-card";
+
+                const image = document.createElement("img");
+                image.src = result.frame_image;
+                image.alt = "CCTV candidate frame " + (index + 1);
+
+                const info = document.createElement("div");
+                info.className = "result-info";
+
+                const heading = document.createElement("h3");
+                heading.textContent = "Candidate " + (index + 1);
+
+                const timestamp = document.createElement("p");
+                timestamp.textContent =
+                    "Timestamp: " + formatTimestamp(result.timestamp);
+
+                const confidence = document.createElement("p");
+                confidence.textContent =
+                    "Face detection confidence: " +
+                    result.detector_confidence;
+
+                info.append(heading, timestamp, confidence);
+                card.append(image, info);
+                grid.appendChild(card);
+            });
+
+            document.getElementById("resultsSection").style.display = "block";
+
+            showMessage(
+                "Search completed successfully."
+            );
+
+        } catch (error) {
+            showMessage(error.message, true);
+        } finally {
+            button.disabled = false;
+            button.textContent = "Start Face Matching";
+        }
+    });
+</script>
+
+</body>
+</html>
